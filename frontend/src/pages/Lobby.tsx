@@ -300,12 +300,6 @@ function Lobby() {
                     <section className="lobby-settings" aria-label="Game settings">
                         <div className="lobby-settings-heading">
                             <div>
-                                <h3>{room.isQuickPlay ? "Public match rules" : "Game settings"}</h3>
-                                <p>
-                                    {room.isQuickPlay
-                                        ? "Public match rules are fixed. Create a private room to customize them."
-                                        : "Set up the rules before the first round."}
-                                </p>
                             </div>
                             {!room.isQuickPlay && isHost && (
                                 <span className="settings-host-badge">HOST CONTROLS</span>
