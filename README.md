@@ -1,93 +1,138 @@
 # Drawly
 
-Drawly is a real-time multiplayer drawing and word-guessing game built with
+**Draw a clue. Guess the word. Race the clock.**
+
+Drawly is a real-time multiplayer drawing and word-guessing game. Play a quick
+public match or create a private room and invite friends. The app is built with
 React, TypeScript, Express, and Socket.IO.
 
 ## Features
 
-- Public matchmaking and private rooms with shareable invite links
-- Configurable language, word category, rounds, drawing time, hints, and game mode
-- Live drawing, word selection, chat, scoring, reactions, and leaderboard
-- Spectator mode that does not reveal the active secret word or use a player slot
-- Host kick/ban controls, player reports, and majority vote-kick
-- Last-round drawing replay
-- Custom word lists and English/Hindi categorized word bank
-- Responsive desktop and mobile layouts
+- Quick play with public matchmaking, plus private rooms with shareable codes
+- Live drawing canvas, chat-based guesses, turn timers, scoring, and leaderboard
+- Room settings for player count, rounds, drawing time, hints, word count, and
+  game mode
+- English and Hindi word banks, word categories, and optional custom word lists
+- Normal, Hidden, and Combination game modes
+- Customizable avatar face, including skin, eyes, and mouth
+- Spectator mode for watching an active game without taking a player slot
+- Drawing reactions, last-round replay, and room moderation tools
+- In-game background music, sound effects, and a volume control
+- Responsive layouts for desktop and mobile
 
-## Local setup
+## How to play
 
-Requirements: Node.js 20.19+ (or 22.12+) and npm.
+1. Choose a name and customize your avatar.
+2. Select **Play** to find a public match, or create/join a private room.
+3. When it is your turn to draw, choose a word and illustrate it on the canvas.
+4. Guess the drawing in chat before the timer runs out.
+5. Earn points for correct guesses and drawing; the player with the highest
+   score at the end wins.
 
-Install each application's dependencies:
+## Run locally
+
+### Requirements
+
+- Node.js **20.19+** or **22.12+**
+- npm
+
+Clone the repository and install the frontend and backend dependencies:
 
 ```powershell
+git clone https://github.com/Satyam7703/skribbl.io.git
+cd skribbl.io
 npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-Start the backend in one terminal:
+Start the backend and frontend in **separate terminals**:
 
 ```powershell
-npm --prefix backend run dev
+npm run dev --prefix backend
 ```
-
-Start the Vite frontend in another terminal:
 
 ```powershell
-npm --prefix frontend run dev
+npm run dev --prefix frontend
 ```
 
-The frontend development server connects to `http://localhost:5000`. To use a
-different Socket.IO endpoint, set `VITE_SOCKET_URL` in the frontend environment.
-In production, the client automatically connects to the current origin.
+Open the Vite URL shown in the frontend terminal (by default,
+`http://localhost:5173`). The frontend connects to the backend at
+`http://localhost:5000` during development.
 
-## Architecture
+### Environment variables
 
-- `frontend/src/App.tsx`: home page, room creation/joining, invite-code prefill
-- `frontend/src/pages/Lobby.tsx`: room settings, ready state, and roster
-- `frontend/src/pages/Game.tsx`: canvas, live game UI, spectator, moderation, and replay controls
-- `frontend/src/socket.ts`: development/production Socket.IO endpoint selection
-- `backend/server.js`: Express server, Socket.IO events, matchmaking, and game lifecycle
-- `backend/rooms/Player.js` and `backend/rooms/Room.js`: room/player domain models
-- `backend/game/GameSession.js` and `backend/game/wordBank.js`: round flow, scoring, and categorized words
+| Variable | Used by | Default | Purpose |
+| --- | --- | --- | --- |
+| `PORT` | Backend | `5000` | Port for the Express and Socket.IO server. |
+| `VITE_SOCKET_URL` | Frontend | `http://localhost:5000` in development; current origin in production | Socket.IO server URL when the frontend and backend use different origins. |
 
-Room state is held in memory by the Node process. Restarting or redeploying the
-server ends active rooms; running multiple server instances does not share room
-state and is not supported without adding shared storage and Socket.IO
-coordination.
+For example, to point the frontend at a different backend, set
+`VITE_SOCKET_URL` in a frontend environment file before starting or building
+the frontend. Vite variables are included in the browser bundle, so do not put
+secrets in them.
 
-### Real-time game flow
+## Project structure
 
-The browser joins a Socket.IO room after creating/joining a game. The server
-authorizes drawing, word selection, guessing, and moderation actions before
-broadcasting updates to that room. Spectators join the same room but are kept
-out of the player list and receive no secret word. At round end, the server
-stores the drawing actions and revealed word for replay and late-join state.
+```text
+.
+├── backend/
+│   ├── game/          # Game session logic and English/Hindi word bank
+│   ├── rooms/         # Room and player models
+│   ├── test/          # Backend tests
+│   └── server.js      # Express server and Socket.IO game events
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── pages/     # Lobby and game screens
+│       ├── App.tsx    # Home page and room entry flows
+│       └── socket.ts  # Socket.IO client configuration
+└── render.yaml        # Render Blueprint deployment configuration
+```
+
+The frontend uses Vite while developing. For a production build, Express serves
+the generated `frontend/dist` files when they are present. The backend also
+exposes `GET /healthz` for deployment health checks.
+
+## Available commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev --prefix frontend` | Start the Vite development server. |
+| `npm run build --prefix frontend` | Type-check and build the frontend. |
+| `npm run lint --prefix frontend` | Run the frontend linter. |
+| `npm run preview --prefix frontend` | Preview the built frontend locally. |
+| `npm run dev --prefix backend` | Start the backend with automatic reloads. |
+| `npm start --prefix backend` | Start the backend for production. |
+| `npm test --prefix backend` | Run the backend test suite. |
 
 ## Deploy to Render
 
-The repository includes `render.yaml` for a single Render Node web service. The
-service installs both app dependencies, builds the Vite frontend, starts
-Express, serves `frontend/dist`, and exposes `/healthz` for health checks.
+The repository includes a Render Blueprint in [`render.yaml`](./render.yaml).
+To deploy:
 
-1. Push the project to a Git provider supported by Render.
+1. Push the repository to a Git provider supported by Render.
 2. In Render, create a **Blueprint** and select this repository.
-3. Review the `drawly` web service settings and deploy.
-4. Open the generated `onrender.com` URL; the frontend and Socket.IO use the
-   same origin.
+3. Review the `drawly` web service and deploy it.
+4. Open the service URL provided by Render.
 
-The public URL is generated by Render during deployment and is not available
-until the service has been created in the user's Render account. Do not put
-account credentials or deployment secrets in this repository.
+The Blueprint installs both applications, builds the frontend, starts the
+backend, and uses `/healthz` as its health check. In production, the frontend
+and Socket.IO connect through the same origin.
 
-The free Render plan may spin down after inactivity. Since room state is
-in-memory, active games are not durable across restarts or deploys.
+## Current limitations
+
+Room and game state are held in the backend process's memory. Restarting or
+redeploying the server ends active rooms, and running multiple backend instances
+is not supported without shared storage and Socket.IO coordination. Render's
+free plan may also spin down after inactivity.
 
 ## Validation
 
+Run the frontend checks and backend tests with:
+
 ```powershell
-npm --prefix frontend run build
-npm --prefix frontend run lint
-npm --prefix backend test
+npm run build --prefix frontend
+npm run lint --prefix frontend
+npm test --prefix backend
 node --check backend\server.js
 ```
